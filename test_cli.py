@@ -1,3 +1,4 @@
+import json
 import pathlib
 import subprocess
 import sys
@@ -25,6 +26,17 @@ class Cases(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertTrue(result.stderr.strip())
         self.assertEqual(result.stdout.strip(), '')
+
+    def test_json_lines(self):
+        args = ['--jsonl', '3', '4']
+        result = subprocess.run(
+            [sys.executable, SCRIPT, *args], input='',
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        expected = [{'full': 3, 'design': 4, 'retention_ratio': 0.75}]
+        self.assertEqual(rows, expected)
 
     def test_examples(self):
         self.check(['3', '4'], '', 'Capacity relative to design: 75.0%')
