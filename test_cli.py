@@ -15,6 +15,17 @@ class Cases(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), expected)
 
+    def test_input_boundaries(self):
+        self.check(['--uevent'], 'POWER_SUPPLY_ENERGY_FULL=42\nPOWER_SUPPLY_CHARGE_FULL=5\nPOWER_SUPPLY_CHARGE_FULL_DESIGN=10', 'Capacity relative to design: 50.0%')
+        result = subprocess.run(
+            [sys.executable, SCRIPT, *['--uevent']], input='POWER_SUPPLY_ENERGY_FULL=42\nPOWER_SUPPLY_CHARGE_FULL_DESIGN=100',
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertTrue(result.stderr.strip())
+        self.assertEqual(result.stdout.strip(), '')
+
     def test_examples(self):
         self.check(['3', '4'], '', 'Capacity relative to design: 75.0%')
         self.check(['0', '0'], '', None)
